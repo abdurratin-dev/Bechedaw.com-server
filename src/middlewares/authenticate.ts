@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { jwtVerify, decodeJwt, JWTPayload } from "jose";
+import { jwtVerify, decodeJwt, JWTPayload, createRemoteJWKSet } from "jose";
 import env from "../config/env.js";
 import { User } from "../modules/auth/auth.model.js";
 
@@ -12,8 +12,10 @@ interface JsonWebKey {
   kty: string;
   alg: string;
   use: string;
+  crv: string;
   n: string;
   e: string;
+  x: string;
   [key: string]: unknown;
 }
 
@@ -23,7 +25,11 @@ interface JsonWebKey {
  */
 const getJwksKeys = async (forceRefresh = false): Promise<JsonWebKey[]> => {
   const now = Date.now();
-  if (!forceRefresh && jwksCache && now - jwksCache.fetchedAt < JWKS_CACHE_TTL) {
+  if (
+    !forceRefresh &&
+    jwksCache &&
+    now - jwksCache.fetchedAt < JWKS_CACHE_TTL
+  ) {
     return jwksCache.keys;
   }
 
@@ -59,25 +65,32 @@ interface AuthUser {
  * MongoDB values (role, sellerStatus, isBanned) are authoritative —
  * JWT role hints are never trusted for authorization.
  */
+const JWT_SECRET = env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error("JWT_SECRET is not defined in environment variables");
+}
+
+const secretKey = new TextEncoder().encode(JWT_SECRET);
+
 export const authenticate = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     // 1. Read Authorization header
     const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (!authHeader || !authHeader.startsWith("Bearer")) {
       res.status(401).json({
         success: false,
         message: "Authentication required",
-        code: "UNAUTHENTICATED",
+        code: "UNAUTHENTICATED1",
       });
       return;
     }
 
     const token = authHeader.substring(7);
-
     // 2. Decode (without verification) to get kid for key selection
     let decoded: { header: { kid?: string } };
     try {
@@ -86,86 +99,35 @@ export const authenticate = async (
       res.status(401).json({
         success: false,
         message: "Invalid token",
-        code: "INVALID_TOKEN",
+        code: "INVALID_TOKEN1",
       });
       return;
     }
 
-    const kid = decoded.header.kid;
-    if (!kid) {
-      res.status(401).json({
-        success: false,
-        message: "Invalid token",
-        code: "INVALID_TOKEN",
-      });
-      return;
-    }
+    const JWKS = createRemoteJWKSet(
+      new URL(`${env.BETTER_AUTH_URL}/api/auth/jwks`),
+    );
 
-    // 3. Get JWKS keys and find matching key
-    let keys: JsonWebKey[];
-    try {
-      keys = await getJwksKeys();
-    } catch {
-      res.status(503).json({
-        success: false,
-        message: "Authentication provider unavailable",
-        code: "AUTH_PROVIDER_UNAVAILABLE",
-      });
-      return;
-    }
-
-    let key = keys.find((k) => k.kid === kid);
-
-    // 4. If key not found, refresh JWKS once (key rotation support)
-    if (!key) {
-      try {
-        keys = await getJwksKeys(true);
-        key = keys.find((k) => k.kid === kid);
-      } catch {
-        // fall through to rejection
-      }
-    }
-
-    if (!key) {
-      res.status(401).json({
-        success: false,
-        message: "Invalid token",
-        code: "INVALID_TOKEN",
-      });
-      return;
-    }
-
-    // 5. Construct JWK for jose verification
-    const jwk = {
-      kty: key.kty,
-      kid: key.kid,
-      use: key.use,
-      alg: key.alg,
-      n: key.n,
-      e: key.e,
-    };
-
-    // 6. Verify JWT signature and standard claims
     let payload: JWTPayload;
     try {
-      const result = await jwtVerify(token, jwk, {
-        issuer: env.BETTER_AUTH_URL,
-      });
+      const result = await jwtVerify(token, JWKS);
       payload = result.payload;
+      console.log(payload);
     } catch (error: unknown) {
       const err = error as Error & { code?: string };
       if (err.code === "ERR_JWT_EXPIRED" || err.message?.includes("expired")) {
         res.status(401).json({
           success: false,
           message: "Token expired",
-          code: "TOKEN_EXPIRED",
+          code: "TOKEN_EXPIRED1",
         });
         return;
       }
+      console.log(err);
       res.status(401).json({
         success: false,
         message: "Invalid token",
-        code: "INVALID_TOKEN",
+        code: "INVALID_TOKEN2",
       });
       return;
     }
@@ -176,7 +138,7 @@ export const authenticate = async (
       res.status(401).json({
         success: false,
         message: "Authentication required",
-        code: "UNAUTHENTICATED",
+        code: "UNAUTHENTICATED2",
       });
       return;
     }
@@ -195,7 +157,7 @@ export const authenticate = async (
       res.status(401).json({
         success: false,
         message: "Authentication required",
-        code: "UNAUTHENTICATED",
+        code: "UNAUTHENTICATED3",
       });
       return;
     }
@@ -205,7 +167,7 @@ export const authenticate = async (
       res.status(403).json({
         success: false,
         message: "Forbidden",
-        code: "FORBIDDEN",
+        code: "FORBIDDEN1",
       });
       return;
     }
@@ -216,11 +178,12 @@ export const authenticate = async (
       name: user.name,
       email: user.email,
       role: user.role as "user" | "seller" | "admin",
-      sellerStatus: (user.sellerStatus as
-        | "pending"
-        | "approved"
-        | "rejected"
-        | undefined) ?? undefined,
+      sellerStatus:
+        (user.sellerStatus as
+          | "pending"
+          | "approved"
+          | "rejected"
+          | undefined) ?? undefined,
       isBanned: user.isBanned,
     };
 
@@ -229,9 +192,9 @@ export const authenticate = async (
     res.status(500).json({
       success: false,
       message: "Authentication failed",
-      code: "UNAUTHENTICATED",
+      code: "UNAUTHENTICATED4",
     });
   }
-}
+};
 
 export type { AuthUser };
