@@ -10,16 +10,10 @@ import {
 
 const categoryRouter = Router();
 
-// Public routes
-categoryRouter.get("/", createCategoryController);
+categoryRouter.get("/", getAllCategoriesController);
 
 // Admin routes require authentication and admin role
 categoryRouter.use(authenticate, authorize(["admin"]));
-
-/**
- * GET /api/v1/admin/categories — List all categories including inactive (EP-CAT-03).
- */
-categoryRouter.get("/", getAllCategoriesController);
 
 /**
  * POST /api/v1/admin/categories — Create category (EP-CAT-04).
