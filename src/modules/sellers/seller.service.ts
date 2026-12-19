@@ -47,47 +47,50 @@ export const getSellerApplicationById = async (applicationId: string) => {
  * Approve seller application (EP-SEL-05) — T-2 atomic transaction.
  */
 export const approveSellerApplication = async (applicationId: string, adminId: string, note?: string) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
 
   try {
-    const application = await SellerApplication.findById(applicationId).session(session);
+    const applicationObjectId = new mongoose.Types.ObjectId(applicationId)
+    const application = await SellerApplication.aggregate([{
+      $match : {
+        userId : applicationObjectId
+      }
+    }]);
+    console.log(application);
     if (!application) {
       throw new Error("Application not found");
     }
-    if (application.status !== "pending") {
+    if (application[0].status !== "pending") {
       throw new Error("Application already decided");
     }
 
-    const user = await User.findById(application.userId).session(session);
+    const user = await User.findById(application[0].userId);
     if (!user) {
       throw new Error("User not found");
     }
 
     // Update application
-    application.status = "approved";
-    application.reviewedBy = new mongoose.Types.ObjectId(adminId);
-    application.reviewedAt = new Date();
-    await application.save({ session });
-
+    const query = {_id : application[0]._id}
+    const update = {$set : {
+    status : "approved",
+    reviewedBy : new mongoose.Types.ObjectId(adminId),
+    reviewedAt : new Date(),
+    }}
+    const updateAplication = await SellerApplication.updateOne(query,update)
+    console.log(updateAplication);
+    
     // Update user role atomically
     user.role = "seller";
     user.sellerStatus = "approved";
-    await user.save({ session });
-
-    await session.commitTransaction();
+    await user.save();
 
     return {
-      applicationId: application._id,
-      status: application.status,
+      applicationId: application[0]._id,
+      status: application[0].status,
       userId: user._id,
       role: user.role,
     };
   } catch (error) {
-    await session.abortTransaction();
     throw error;
-  } finally {
-    session.endSession();
   }
 };
 

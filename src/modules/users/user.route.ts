@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { authenticate } from "../../middlewares/authenticate.js";
+import { authenticate, AuthUser } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/rbac.js";
 import {
   getAllUsersController,
@@ -9,10 +9,25 @@ import {
   unbanUserController,
   promoteToSellerController,
 } from "./user.controller.js";
+import { ObjectId } from "mongodb";
+import { User } from "../auth/auth.model.js";
 
 const usersRouter = Router();
 
 // All admin user routes require authentication and admin role
+usersRouter.patch('/' ,authenticate,async(req,res)=>{
+  const body = req.body
+  const user = req.user
+  const query = {_id : new ObjectId(user.id)}
+  console.log(query);
+  const update = {$set : {
+    businessName : body.businessName,
+    businessDescription : body.businessDescription
+  }}
+  const result = await User.updateOne(query,update);
+  res.send(result);
+})
+
 usersRouter.use(authenticate, authorize(["admin"]));
 
 /**

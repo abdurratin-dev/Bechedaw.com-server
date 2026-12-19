@@ -21,11 +21,6 @@ const sellerApplicationSchema = new Schema(
       trim: true,
       maxlength: [1000, "Business description cannot exceed 1000 characters"],
     },
-    nidOrDocument: {
-      type: String,
-      required: [true, "NID/document is required"],
-      trim: true,
-    },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],

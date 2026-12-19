@@ -12,9 +12,18 @@ import {
   getSellerDetailController,
   suspendSellerController,
 } from "./seller.controller.js";
+import { SellerApplication } from "./sellerApplication.model.js";
 
 const sellersRouter = Router();
 
+sellersRouter.post("/seller-applications", async(req,res)=>{
+  const body  = req.body
+  const result = await SellerApplication.create(body)
+  res.status(200).send({
+    success : true,
+    data : result
+  })
+})
 // All seller admin routes require authentication and admin role
 sellersRouter.use(authenticate, authorize(["admin"]));
 

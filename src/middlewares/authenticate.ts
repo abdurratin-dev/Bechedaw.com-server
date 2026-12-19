@@ -112,7 +112,6 @@ export const authenticate = async (
     try {
       const result = await jwtVerify(token, JWKS);
       payload = result.payload;
-      console.log(payload);
     } catch (error: unknown) {
       const err = error as Error & { code?: string };
       if (err.code === "ERR_JWT_EXPIRED" || err.message?.includes("expired")) {
