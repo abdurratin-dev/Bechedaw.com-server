@@ -52,6 +52,11 @@ const orderSchema = new Schema(
   }
 );
 
-// Indexes for admin queries
+// Indexes for seller dashboard queries
+orderSchema.index({ sellerId: 1, createdAt: -1 });
+orderSchema.index({ sellerId: 1, status: 1 });
+orderSchema.index({ sellerId: 1, paymentStatus: 1 });
+orderSchema.index({ buyerId: 1, createdAt: -1 });
+orderSchema.index({ listingId: 1 });
 
 export const Order = mongoose.model("Order", orderSchema);

@@ -44,6 +44,16 @@ export const getSellerApplicationById = async (applicationId: string) => {
 };
 
 /**
+ * Get user's own seller application (EP-SEL-02).
+ * Scope is forced to userId = caller.
+ */
+export const getMySellerApplication = async (userId: string) => {
+  return SellerApplication.findOne({ userId: new mongoose.Types.ObjectId(userId) })
+    .sort({ createdAt: -1 })
+    .lean();
+};
+
+/**
  * Approve seller application (EP-SEL-05) — T-2 atomic transaction.
  */
 export const approveSellerApplication = async (applicationId: string, adminId: string, note?: string) => {

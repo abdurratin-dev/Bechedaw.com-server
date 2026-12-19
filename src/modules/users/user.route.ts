@@ -8,6 +8,8 @@ import {
   banUserController,
   unbanUserController,
   promoteToSellerController,
+  getUserProfileController,
+  updateUserProfileController,
 } from "./user.controller.js";
 import { ObjectId } from "mongodb";
 import { User } from "../auth/auth.model.js";
@@ -17,7 +19,7 @@ const usersRouter = Router();
 // All admin user routes require authentication and admin role
 usersRouter.patch('/' ,authenticate,async(req,res)=>{
   const body = req.body
-  const user = req.user
+  const user = (req as any).user
   const query = {_id : new ObjectId(user.id)}
   console.log(query);
   const update = {$set : {
@@ -27,6 +29,16 @@ usersRouter.patch('/' ,authenticate,async(req,res)=>{
   const result = await User.updateOne(query,update);
   res.send(result);
 })
+
+/**
+ * GET /api/v1/users/profile — Get user profile (EP-PRF-01).
+ */
+usersRouter.get("/profile", authenticate, authorize(["user", "seller", "admin"]), getUserProfileController);
+
+/**
+ * PATCH /api/v1/users/profile — Update user profile (EP-PRF-02).
+ */
+usersRouter.patch("/profile", authenticate, authorize(["user", "seller", "admin"]), updateUserProfileController);
 
 usersRouter.use(authenticate, authorize(["admin"]));
 

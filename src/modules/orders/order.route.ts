@@ -6,10 +6,33 @@ import {
   getOrderByIdController,
   refundOrderController,
 } from "./order.controller.js";
+import {
+  getUserOrdersController,
+  getUserOrderByIdController,
+  markOrderAsDeliveredController,
+} from "./order.controller.js";
 
 const ordersRouter = Router();
 
-// All admin order routes require authentication and admin role
+// ===== User-scoped order routes (buyer) =====
+// These must come BEFORE the admin middleware
+
+/**
+ * GET /api/v1/orders — My Orders (buyer's own orders) (EP-ORD-02).
+ */
+ordersRouter.get("/", authenticate, authorize(["user", "seller"]), getUserOrdersController);
+
+/**
+ * GET /api/v1/orders/:id — Order detail (buyer or seller) (EP-ORD-04).
+ */
+ordersRouter.get("/:id", authenticate, authorize(["user", "seller", "admin"]), getUserOrderByIdController);
+
+/**
+ * PATCH /api/v1/orders/:id/deliver — Mark order as delivered (buyer) (EP-ORD-06).
+ */
+ordersRouter.patch("/:id/deliver", authenticate, authorize(["user", "seller"]), markOrderAsDeliveredController);
+
+// ===== Admin order routes (require admin role) =====
 ordersRouter.use(authenticate, authorize(["admin"]));
 
 /**

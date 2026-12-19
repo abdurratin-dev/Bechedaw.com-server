@@ -6,12 +6,19 @@ import {
   getAllAdminListingsController,
   moderateListingController,
   featureListingController,
+  getListingByIdController,
 } from "./listing.controller.js";
 
 const listingRouter = Router();
 
 // Public routes
 listingRouter.get("/", getListingController);
+
+/**
+ * GET /api/v1/listings/:id — Public listing detail.
+ */
+listingRouter.get("/:id", getListingByIdController);
+
 listingRouter.post("/", createListingController);
 
 // Admin routes require authentication and admin role

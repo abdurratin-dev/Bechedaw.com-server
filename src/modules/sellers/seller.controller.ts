@@ -4,6 +4,7 @@ import {
   getSellerApplicationById,
   approveSellerApplication,
   rejectSellerApplication,
+  getMySellerApplication,
 } from "./seller.service.js";
 import {
   getAllSellers,
@@ -34,6 +35,27 @@ export const getSellerApplicationByIdController = async (req: Request, res: Resp
       return;
     }
     res.status(200).json({ success: true, data: { application, applicant: application.userId } });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to fetch application", error: (error as Error).message });
+  }
+};
+
+/**
+ * GET /api/v1/sellers/seller-applications/me — My seller application (EP-SEL-02).
+ */
+export const getMySellerApplicationController = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: "Authentication required", code: "UNAUTHENTICATED" });
+      return;
+    }
+    const application = await getMySellerApplication(userId);
+    if (!application) {
+      res.status(200).json({ success: true, data: null });
+      return;
+    }
+    res.status(200).json({ success: true, data: application });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to fetch application", error: (error as Error).message });
   }

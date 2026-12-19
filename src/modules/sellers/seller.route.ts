@@ -6,6 +6,7 @@ import {
   getSellerApplicationByIdController,
   approveSellerApplicationController,
   rejectSellerApplicationController,
+  getMySellerApplicationController,
 } from "./seller.controller.js";
 import {
   getAllSellersController,
@@ -24,6 +25,12 @@ sellersRouter.post("/seller-applications", async(req,res)=>{
     data : result
   })
 })
+
+/**
+ * GET /api/v1/sellers/seller-applications/me — My seller application (EP-SEL-02).
+ */
+sellersRouter.get("/seller-applications/me", authenticate, authorize(["user", "seller"]), getMySellerApplicationController);
+
 // All seller admin routes require authentication and admin role
 sellersRouter.use(authenticate, authorize(["admin"]));
 

@@ -3,9 +3,17 @@ import { Listing } from "./listing.model.js";
 
 /**
  * Get listings with optional query params for public browse or admin view.
+ * By default, only approved/active listings are shown for public browsing.
  */
 export const getListingService = async (query?: any) => {
   const match: any = { isDeleted: { $ne: true } };
+
+  // Default: only show publicly visible listings
+  if (query?.status) {
+    match.status = query.status;
+  } else {
+    match.status = { $in: ["approved", "active"] };
+  }
 
   // Public filters
   if (query?.categoryId) match.categoryId = query.categoryId;
@@ -45,6 +53,24 @@ export const getListingService = async (query?: any) => {
   ]);
 
   return { listings, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+};
+
+/**
+ * Get a single listing by ID for public detail view.
+ */
+export const getListingByIdService = async (listingId: string) => {
+  const listing = await Listing.findById(listingId);
+
+  if (!listing) {
+    throw new Error("Listing not found");
+  }
+
+  // Only allow viewing approved/active listings publicly
+  if (!["approved", "active"].includes(listing.status)) {
+    throw new Error("Listing not available");
+  }
+
+  return listing;
 };
 
 /**

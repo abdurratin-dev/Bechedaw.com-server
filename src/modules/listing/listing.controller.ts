@@ -1,6 +1,6 @@
 import { Request, Response } from "express";
 import { Listing } from "./listing.model.js";
-import { createListingService, getListingService } from "./listing.service.js";
+import { createListingService, getListingService, getListingByIdService } from "./listing.service.js";
 
 /**
  * GET /api/v1/listings — Public listing browse (existing).
@@ -8,6 +8,23 @@ import { createListingService, getListingService } from "./listing.service.js";
 export const getListingController = async (req: Request, res: Response) => {
   const data = await getListingService(req.query);
   res.status(200).json({ success: true, data });
+};
+
+/**
+ * GET /api/v1/listings/:id — Public listing detail (existing).
+ */
+export const getListingByIdController = async (req: Request, res: Response) => {
+  try {
+    const listing = await getListingByIdService(req.params.id as string);
+    res.status(200).json({ success: true, data: listing });
+  } catch (error) {
+    const msg = (error as Error).message;
+    if (msg === "Listing not found" || msg === "Listing not available") {
+      res.status(404).json({ success: false, message: "Listing not found", code: "NOT_FOUND" });
+    } else {
+      res.status(500).json({ success: false, message: "Failed to fetch listing", error: msg });
+    }
+  }
 };
 
 /**
@@ -107,11 +124,11 @@ export const moderateListingController = async (req: Request, res: Response) => 
 export const featureListingController = async (req: Request, res: Response) => {
   try {
     const { isFeatured } = req.body;
+
     if (typeof isFeatured !== "boolean") {
       res.status(400).json({ success: false, message: "isFeatured is required", code: "VALIDATION_ERROR" });
       return;
     }
-
     const listing = await Listing.findById(req.params.id as string);
     if (!listing) {
       res.status(404).json({ success: false, message: "Listing not found", code: "NOT_FOUND" });
@@ -121,7 +138,7 @@ export const featureListingController = async (req: Request, res: Response) => {
       res.status(422).json({ success: false, message: "Cannot feature non-approved listing", code: "UNPROCESSABLE" });
       return;
     }
-
+    
     listing.isFeatured = isFeatured;
     await listing.save();
 

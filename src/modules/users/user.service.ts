@@ -46,6 +46,77 @@ export const getUserById = async (userId: string) => {
 };
 
 /**
+ * Get user profile (EP-PRF-01).
+ * Returns only the caller's record; password never projected.
+ */
+export const getUserProfile = async (userId: string) => {
+  const user = await User.findById(userId).lean();
+  if (!user) {
+    throw new Error("User not found");
+  }
+  const u = user as any;
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    profileImage: u.image,
+    phone: u.phone,
+    address: u.address,
+    role: user.role,
+    sellerStatus: u.sellerStatus,
+    businessName: u.businessName,
+    businessDescription: u.businessDescription,
+    wishlistCount: (u.wishlist || []).length,
+    createdAt: user.createdAt,
+  };
+};
+
+/**
+ * Update user profile (EP-PRF-02).
+ * Only allows name, profileImage, phone, address — no privileged fields.
+ */
+export const updateUserProfile = async (
+  userId: string,
+  updates: { name?: string; profileImage?: string; phone?: string; address?: string }
+) => {
+  const user = await User.findById(userId);
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  const allowedFields = ["name", "image", "phone", "address"];
+  const fieldMap: Record<string, string> = {
+    name: "name",
+    profileImage: "image",
+    phone: "phone",
+    address: "address",
+  };
+
+  for (const [key, value] of Object.entries(updates)) {
+    if (value !== undefined && allowedFields.includes(key)) {
+      (user as any)[fieldMap[key]] = value;
+    }
+  }
+
+  await user.save();
+
+  const u = user as any;
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    profileImage: u.image,
+    phone: u.phone,
+    address: u.address,
+    role: user.role,
+    sellerStatus: u.sellerStatus,
+    businessName: u.businessName,
+    businessDescription: u.businessDescription,
+    wishlistCount: (u.wishlist || []).length,
+  };
+};
+
+/**
  * Get user's orders (EP-USR-03).
  */
 export const getUserOrders = async (userId: string, params: any) => {

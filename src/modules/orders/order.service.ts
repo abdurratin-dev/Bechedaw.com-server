@@ -96,3 +96,111 @@ export const refundOrder = async (orderId: string, reason: string) => {
 
   return { orderId: order._id, status: order.status, paymentStatus: order.paymentStatus, reason };
 };
+
+/**
+ * Get user's own orders with search/filter/pagination (EP-ORD-02).
+ * Scope is forced to buyerId = caller.
+ */
+export const getUserOrders = async (
+  userId: string,
+  params: any
+) => {
+  const {
+    page = 1,
+    limit = 20,
+    search,
+    status,
+    paymentStatus,
+    sort = "createdAt_desc",
+  } = params;
+
+  const match: any = { buyerId: new mongoose.Types.ObjectId(userId) };
+
+  if (status) match.status = status;
+  if (paymentStatus) match.paymentStatus = paymentStatus;
+
+  const sortOrder: any = {};
+  if (sort === "createdAt_desc") sortOrder.createdAt = -1;
+  else if (sort === "createdAt_asc") sortOrder.createdAt = 1;
+
+  const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
+
+  const [orders, total] = await Promise.all([
+    Order.find(match)
+      .populate("listingId", "title images")
+      .sort(sortOrder)
+      .skip(skip)
+      .limit(parseInt(limit, 10))
+      .lean(),
+    Order.countDocuments(match),
+  ]);
+
+  return {
+    orders,
+    meta: { page: parseInt(page, 10), limit: parseInt(limit, 10), total, totalPages: Math.ceil(total / parseInt(limit, 10)) },
+  };
+};
+
+/**
+ * Get order detail by ID with ownership check (EP-ORD-04).
+ * Only buyer or seller of the order can access.
+ */
+export const getUserOrderById = async (
+  orderId: string,
+  userId: string,
+  userRole: string
+) => {
+  const order = await Order.findById(orderId)
+    .populate("buyerId", "name email phone address")
+    .populate("sellerId", "name email businessName")
+    .populate("listingId", "title price condition images location description")
+    .lean();
+
+  if (!order) {
+    throw new Error("Order not found");
+  }
+
+  // Check ownership: buyer or seller of the order, or admin
+  const isBuyer = order.buyerId && String(order.buyerId._id || order.buyerId) === userId;
+  const isSeller = order.sellerId && String(order.sellerId._id || order.sellerId) === userId;
+
+  if (userRole !== "admin" && !isBuyer && !isSeller) {
+    throw new Error("Not owner");
+  }
+
+  return order;
+};
+
+/**
+ * Mark order as delivered by buyer (EP-ORD-06).
+ * Valid transition: shipped -> delivered.
+ */
+export const markOrderAsDelivered = async (
+  orderId: string,
+  userId: string
+) => {
+  const order = await Order.findById(orderId);
+  if (!order) {
+    throw new Error("Order not found");
+  }
+
+  // Check ownership: only buyer can mark as delivered
+  if (String(order.buyerId) !== userId) {
+    throw new Error("Not owner");
+  }
+
+  // Validate transition: shipped -> delivered
+  if (order.status !== "shipped") {
+    throw new Error("Only shipped orders can be marked as delivered");
+  }
+
+  // Prevent marking unpaid orders as delivered
+  if (order.paymentStatus !== "paid") {
+    throw new Error("Cannot mark unpaid order as delivered");
+  }
+
+  order.status = "delivered";
+  await order.save();
+
+  return { orderId: order._id, status: order.status, reviewEligible: true };
+};

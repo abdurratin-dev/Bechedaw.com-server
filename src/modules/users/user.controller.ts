@@ -10,6 +10,8 @@ import {
   banUser,
   unbanUser,
   promoteToSeller,
+  getUserProfile,
+  updateUserProfile,
 } from "./user.service.js";
 
 /**
@@ -132,5 +134,52 @@ export const promoteToSellerController = async (req: Request, res: Response) => 
     } else {
       res.status(500).json({ success: false, message: "Failed to promote user", error: msg });
     }
+  }
+};
+
+/**
+ * GET /api/v1/users/profile — Get user profile (EP-PRF-01).
+ */
+export const getUserProfileController = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: "Authentication required", code: "UNAUTHENTICATED" });
+      return;
+    }
+    const profile = await getUserProfile(userId);
+    res.status(200).json({ success: true, data: profile });
+  } catch (error) {
+    const msg = (error as Error).message;
+    if (msg === "User not found") {
+      res.status(404).json({ success: false, message: "User not found", code: "NOT_FOUND" });
+    } else {
+      res.status(500).json({ success: false, message: msg });
+    }
+  }
+};
+
+/**
+ * PATCH /api/v1/users/profile — Update user profile (EP-PRF-02).
+ */
+export const updateUserProfileController = async (req: Request, res: Response) => {
+  try {
+    const userId = (req as any).user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: "Authentication required", code: "UNAUTHENTICATED" });
+      return;
+    }
+    const { name, profileImage, phone, address } = req.body;
+
+    // Validate at least one field is provided
+    if (!name && !profileImage && !phone && !address) {
+      res.status(400).json({ success: false, message: "At least one field is required", code: "VALIDATION_ERROR" });
+      return;
+    }
+
+    const profile = await updateUserProfile(userId, { name, profileImage, phone, address });
+    res.status(200).json({ success: true, data: profile });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to update profile", error: (error as Error).message });
   }
 };

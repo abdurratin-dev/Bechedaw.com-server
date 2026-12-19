@@ -8,6 +8,8 @@ import ordersRouter from "../modules/orders/order.route.js";
 import paymentsRouter from "../modules/payments/payment.route.js";
 import reviewsRouter from "../modules/reviews/review.route.js";
 import analyticsRouter from "../modules/analytics/analytics.route.js";
+import sellerDashboardRouter from "../modules/seller-dashboard/seller-dashboard.route.js";
+import buyerDashboardRouter from "../modules/buyer-dashboard/buyer-dashboard.route.js";
 
 const router = Router();
 
@@ -15,6 +17,7 @@ const moduleRoutes = [
   { path: "/auth", route: authRouter },
   { path: "/users", route: usersRouter },
   { path: "/sellers", route: sellersRouter },
+  { path: "/seller", route: sellerDashboardRouter },
   { path: "/listings", route: listingRouter },
   { path: "/category", route: categoryRouter },
   { path: "/orders", route: ordersRouter },

@@ -5,6 +5,7 @@ import {
   getAdminOverviewController,
   getSellerApplicationAnalyticsController,
   getSellerStatsController,
+  getBuyerOverviewController,
 } from "./analytics.controller.js";
 
 const analyticsRouter = Router();
@@ -30,5 +31,10 @@ analyticsRouter.get(
  * GET /api/v1/analytics/seller — Seller dashboard overview (Seller approved only)
  */
 analyticsRouter.get("/seller", authorize(["seller"]), getSellerStatsController);
+
+/**
+ * GET /api/v1/analytics/buyer — Buyer dashboard overview (User/Seller as buyer)
+ */
+analyticsRouter.get("/buyer", authorize(["user", "seller"]), getBuyerOverviewController);
 
 export default analyticsRouter;

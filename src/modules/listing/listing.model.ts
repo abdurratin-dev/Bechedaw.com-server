@@ -18,7 +18,7 @@ const listingSchema = new Schema({
   },
   
   images: {
-    type: String,
+    type: [String],
     required: [true, 'At least one image is required'],
   },
   
@@ -88,9 +88,15 @@ const listingSchema = new Schema({
     required: true,
     default: false
   }
-  
+
 }, {
   timestamps: true 
 });
+
+// Indexes for seller dashboard queries
+listingSchema.index({ sellerId: 1, isDeleted: 1 });
+listingSchema.index({ sellerId: 1, status: 1 });
+listingSchema.index({ sellerId: 1, createdAt: -1 });
+listingSchema.index({ categoryId: 1 });
 
 export const Listing = mongoose.model('Listing', listingSchema);
