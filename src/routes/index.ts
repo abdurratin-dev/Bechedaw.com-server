@@ -10,6 +10,7 @@ import reviewsRouter from "../modules/reviews/review.route.js";
 import analyticsRouter from "../modules/analytics/analytics.route.js";
 import sellerDashboardRouter from "../modules/seller-dashboard/seller-dashboard.route.js";
 import buyerDashboardRouter from "../modules/buyer-dashboard/buyer-dashboard.route.js";
+import transactionRouter from "../modules/transection/transection.route.js";
 
 const router = Router();
 
@@ -24,6 +25,7 @@ const moduleRoutes = [
   { path: "/payments", route: paymentsRouter },
   { path: "/reviews", route: reviewsRouter },
   { path: "/analytics", route: analyticsRouter },
+  {path : "/transactions", route : transactionRouter}
 ];
 
 moduleRoutes.forEach((route) => {

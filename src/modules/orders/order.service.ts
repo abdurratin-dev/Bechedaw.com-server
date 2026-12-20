@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
-import { Order, Transaction } from "./order.model.js";
+import { Order } from "./order.model.js";
 import { Listing } from "../listing/listing.model.js";
 import { stripe } from "../../config/stripe.js";
 import env from "../../config/env.js";
 import { randomBytes } from "crypto";
 import { ObjectId } from "mongodb";
+import { Transaction } from "../transection/transection.model.js";
 
 /**
  * Get all orders with search/filter/pagination for admin (EP-ADM-04).

@@ -4,8 +4,9 @@ import globalErrorHandler from "./middlewares/globalErrorHandler.js";
 import router from "./routes/index.js";
 import env from "./config/env.js";
 import { stripe } from "./config/stripe.js";
-import { Order, Transaction } from "./modules/orders/order.model.js";
+import { Order, } from "./modules/orders/order.model.js";
 import { ObjectId } from "mongodb";
+import { Transaction } from "./modules/transection/transection.model.js";
 
 const app = express();
 
@@ -64,7 +65,7 @@ app.post(
           { $set: { status: "confirmed", paymentStatus: "paid" } },
         );
         await Transaction.updateOne(
-          { _id: new ObjectId(session.metadata.transactionId) },
+          { transactionId : session.metadata.transactionId },
           { $set: { status: "paid" } },
         );
       }
