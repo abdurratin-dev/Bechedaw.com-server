@@ -4,6 +4,7 @@ import { Listing } from "../listing/listing.model.js";
 import { stripe } from "../../config/stripe.js";
 import env from "../../config/env.js";
 import { randomBytes } from "crypto";
+import { ObjectId } from "mongodb";
 
 /**
  * Get all orders with search/filter/pagination for admin (EP-ADM-04).
@@ -238,6 +239,7 @@ export const getUserOrders = async (userId: string, params: any) => {
       .lean(),
     Order.countDocuments(match),
   ]);
+
   return {
     orders,
     meta: {

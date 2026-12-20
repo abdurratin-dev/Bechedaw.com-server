@@ -31,7 +31,7 @@ ordersRouter.post("/", authenticate, authorize(["user", "seller"]), createOrderC
 /**
  * GET /api/v1/orders/:id — Order detail (buyer or seller) (EP-ORD-04).
  */
-ordersRouter.get("/:id", authenticate, authorize(["user", "seller", "admin"]), getUserOrderByIdController);
+ordersRouter.get("/:id", authenticate, authorize(["user", "seller"]), getUserOrderByIdController);
 
 /**
  * PATCH /api/v1/orders/:id/deliver — Mark order as delivered (buyer) (EP-ORD-06).
@@ -44,7 +44,7 @@ ordersRouter.use(authenticate, authorize(["admin"]));
 /**
  * GET /api/v1/admin/orders — View all orders (EP-ADM-04).
  */
-ordersRouter.get("/", getAllOrdersController);
+ordersRouter.get("/v1/admin", getAllOrdersController);
 
 /**
  * GET /api/v1/admin/orders/:id — Order detail (EP-ADM-05).

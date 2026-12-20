@@ -12,7 +12,6 @@ import { AuthUser } from "./authenticate.js";
 export const authorize = (allowedRoles: ("user" | "seller" | "admin")[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
     const user = (req as unknown as { user?: AuthUser }).user;
-    console.log(user);
     if (!user) {
       res.status(401).json({
         success: false,
