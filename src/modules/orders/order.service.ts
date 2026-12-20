@@ -98,6 +98,58 @@ export const refundOrder = async (orderId: string, reason: string) => {
 };
 
 /**
+ * Create a new order (EP-ORD-01).
+ * Buyer creates an order for a listing.
+ * Never trusts client-supplied price — retrieves price from DB.
+ */
+export const createOrder = async (
+  buyerId: string,
+  orderData: {
+    listingId: string;
+    shippingAddress: {
+      fullName: string;
+      phone: string;
+      street: string;
+      city: string;
+      postalCode?: string;
+    };
+  }
+) => {
+  const { listingId, shippingAddress } = orderData;
+
+  // Verify listing exists
+  const listing = await Listing.findById(listingId);
+  if (!listing) {
+    throw new Error("Listing not found");
+  }
+
+  // Check if listing is available for purchase
+  if (!["approved", "active"].includes(listing.status)) {
+    throw new Error("Listing is not available for purchase");
+  }
+
+  // Prevent buyer from purchasing their own listing
+  if (String(listing.sellerId) === buyerId) {
+    throw new Error("Cannot purchase your own listing");
+  }
+
+  // Create the order — price is taken from DB, never from client
+  const order = new Order({
+    buyerId,
+    sellerId: listing.sellerId,
+    listingId,
+    amount: listing.price,
+    status: "pending",
+    paymentStatus: "unpaid",
+    shippingAddress,
+  });
+
+  await order.save();
+
+  return order;
+};
+
+/**
  * Get user's own orders with search/filter/pagination (EP-ORD-02).
  * Scope is forced to buyerId = caller.
  */
