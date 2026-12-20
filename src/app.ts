@@ -6,6 +6,7 @@ import env from './config/env.js';
 
 const app = express();
 
+
 // CORS: exact origin allowlist — no wildcard with credentials
 const allowedOrigins = [
   env.BETTER_AUTH_URL, // Next.js frontend

@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
-import { Order } from "./order.model.js";
+import { Order, Transaction } from "./order.model.js";
 import { Listing } from "../listing/listing.model.js";
-import { User } from "../auth/auth.model.js";
+import { stripe } from "../../config/stripe.js";
+import env from "../../config/env.js";
+import { randomBytes } from "crypto";
 
 /**
  * Get all orders with search/filter/pagination for admin (EP-ADM-04).
@@ -22,9 +24,7 @@ export const getAllOrders = async (params: any) => {
 
   // Search by order ID or buyer/seller name
   if (q) {
-    match.$or = [
-      { _id: new mongoose.Types.ObjectId(q) },
-    ];
+    match.$or = [{ _id: new mongoose.Types.ObjectId(q) }];
     // Try to match by buyer/seller name via lookup later
   }
 
@@ -57,7 +57,12 @@ export const getAllOrders = async (params: any) => {
 
   return {
     orders,
-    meta: { page: parseInt(page, 10), limit: parseInt(limit, 10), total, totalPages: Math.ceil(total / parseInt(limit, 10)) },
+    meta: {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      total,
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
+    },
   };
 };
 
@@ -94,7 +99,12 @@ export const refundOrder = async (orderId: string, reason: string) => {
   order.paymentStatus = "refunded";
   await order.save();
 
-  return { orderId: order._id, status: order.status, paymentStatus: order.paymentStatus, reason };
+  return {
+    orderId: order._id,
+    status: order.status,
+    paymentStatus: order.paymentStatus,
+    reason,
+  };
 };
 
 /**
@@ -113,7 +123,7 @@ export const createOrder = async (
       city: string;
       postalCode?: string;
     };
-  }
+  },
 ) => {
   const { listingId, shippingAddress } = orderData;
 
@@ -144,19 +154,61 @@ export const createOrder = async (
     shippingAddress,
   });
 
-  await order.save();
+  const createOrder = await order.save();
 
-  return order;
+  function generateTransactionId(): string {
+    const prefix = "TXN";
+    const timestamp = Date.now().toString(36).toUpperCase();
+    const randomPart = randomBytes(4).toString("hex").toUpperCase();
+
+    return `${prefix}-${timestamp}-${randomPart}`;
+  }
+  const transaction = new Transaction({
+    orderId : createOrder._id,
+    transactionId : generateTransactionId(),
+    amount : createOrder.amount
+  })
+
+  const createTransaction =  await transaction.save()
+
+  const session = await stripe.checkout.sessions.create({
+    line_items: [
+      {
+        price_data: {
+          currency: "usd",
+          product_data: {
+            name: listing.title,
+            description: listing.description,
+          },
+
+          unit_amount: listing.price * 100,
+        },
+        quantity: 1,
+      },
+    ],
+    success_url: `${env.BETTER_AUTH_URL}/payments/success?orderId=${createTransaction.transactionId}`,
+    cancel_url: `${env.BETTER_AUTH_URL}/payments/cancel`,
+    mode: "payment",
+    metadata: {
+      orderId: createOrder._id.toString(),
+      transactionId: createTransaction.transactionId,
+      userId: buyerId,
+      mode: "payment",
+    },
+  });
+
+  const respons = {
+    order,
+    redirectUrl: session.url,
+  }
+  return respons;
 };
 
 /**
  * Get user's own orders with search/filter/pagination (EP-ORD-02).
  * Scope is forced to buyerId = caller.
  */
-export const getUserOrders = async (
-  userId: string,
-  params: any
-) => {
+export const getUserOrders = async (userId: string, params: any) => {
   const {
     page = 1,
     limit = 20,
@@ -189,7 +241,12 @@ export const getUserOrders = async (
 
   return {
     orders,
-    meta: { page: parseInt(page, 10), limit: parseInt(limit, 10), total, totalPages: Math.ceil(total / parseInt(limit, 10)) },
+    meta: {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      total,
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
+    },
   };
 };
 
@@ -200,7 +257,7 @@ export const getUserOrders = async (
 export const getUserOrderById = async (
   orderId: string,
   userId: string,
-  userRole: string
+  userRole: string,
 ) => {
   const order = await Order.findById(orderId)
     .populate("buyerId", "name email phone address")
@@ -213,8 +270,10 @@ export const getUserOrderById = async (
   }
 
   // Check ownership: buyer or seller of the order, or admin
-  const isBuyer = order.buyerId && String(order.buyerId._id || order.buyerId) === userId;
-  const isSeller = order.sellerId && String(order.sellerId._id || order.sellerId) === userId;
+  const isBuyer =
+    order.buyerId && String(order.buyerId._id || order.buyerId) === userId;
+  const isSeller =
+    order.sellerId && String(order.sellerId._id || order.sellerId) === userId;
 
   if (userRole !== "admin" && !isBuyer && !isSeller) {
     throw new Error("Not owner");
@@ -227,10 +286,7 @@ export const getUserOrderById = async (
  * Mark order as delivered by buyer (EP-ORD-06).
  * Valid transition: shipped -> delivered.
  */
-export const markOrderAsDelivered = async (
-  orderId: string,
-  userId: string
-) => {
+export const markOrderAsDelivered = async (orderId: string, userId: string) => {
   const order = await Order.findById(orderId);
   if (!order) {
     throw new Error("Order not found");

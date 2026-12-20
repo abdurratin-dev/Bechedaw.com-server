@@ -6,6 +6,8 @@ interface EnvConfig {
   MONGODB_URI: string;
   BETTER_AUTH_URL: string;
   JWT_SECRET?: string;
+  STRIPE_SECRET_KEY: string | undefined;
+  STRIPE_PUBLISHABLE_KEY : string | undefined;
 }
 
 const getEnv = (key: string): string => {
@@ -21,5 +23,7 @@ const env: EnvConfig = {
   MONGODB_URI: getEnv(process.env.MONGODB_URI as string),
   BETTER_AUTH_URL: getEnv(process.env.BETTER_AUTH_URL as string),
   JWT_SECRET: process.env.JWT_SECRET,
+  STRIPE_SECRET_KEY : process.env.STRIPE_SECRET_KEY,
+  STRIPE_PUBLISHABLE_KEY : process.env.STRIPE_PUBLISHABLE_KEY
 };
 export default env;
