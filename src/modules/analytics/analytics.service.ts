@@ -45,7 +45,13 @@ export const getAdminOverview = async (months = 12) => {
 
     // Order stats
     Order.aggregate([
-      { $group: { _id: "$status", count: { $sum: 1 }, total: { $sum: "$amount" } } },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          total: { $sum: "$amount" },
+        },
+      },
     ]),
 
     // Revenue stats (paid payments only)
@@ -98,7 +104,15 @@ export const getAdminOverview = async (months = 12) => {
       {
         $project: {
           name: 1,
-          listingCount: { $size: { $filter: { input: "$listings", as: "l", cond: { $eq: ["$$l.isDeleted", false] } } } },
+          listingCount: {
+            $size: {
+              $filter: {
+                input: "$listings",
+                as: "l",
+                cond: { $eq: ["$$l.isDeleted", false] },
+              },
+            },
+          },
         },
       },
       { $sort: { listingCount: -1 } },
@@ -112,12 +126,7 @@ export const getAdminOverview = async (months = 12) => {
   ]);
 
   // Compute totals
-  const totalSellers =
-    sellerStats.reduce((sum, s) => sum + s.count, 0) || 0;
-  const totalListings =
-    listingStats.reduce((sum, s) => sum + s.count, 0) || 0;
-  const totalOrders =
-    orderStats.reduce((sum, s) => sum + s.count, 0) || 0;
+  const totalOrders = orderStats.reduce((sum, s) => sum + s.count, 0) || 0;
   const totalRevenue = revenueStats[0]?.total || 0;
 
   const sellerCounts = sellerStats.reduce(
@@ -125,7 +134,7 @@ export const getAdminOverview = async (months = 12) => {
       acc[s._id] = s.count;
       return acc;
     },
-    {} as Record<string, number>
+    {} as Record<string, number>,
   );
 
   const listingCounts = listingStats.reduce(
@@ -133,7 +142,7 @@ export const getAdminOverview = async (months = 12) => {
       acc[s._id] = s.count;
       return acc;
     },
-    {} as Record<string, number>
+    {} as Record<string, number>,
   );
 
   return {
@@ -144,7 +153,7 @@ export const getAdminOverview = async (months = 12) => {
         approved: sellerCounts.approved || 0,
       },
       listings: {
-        active: listingCounts.active || 0,
+        active: listingCounts.approved || 0,
         pending: listingCounts.pending || 0,
         sold: listingCounts.sold || 0,
       },
@@ -172,12 +181,21 @@ export const getSellerApplicationAnalytics = async (months = 12) => {
       { $group: { _id: "$status", count: { $sum: 1 } } },
     ]),
     SellerApplication.aggregate([
-      { $match: { status: { $in: ["approved", "rejected"] }, reviewedAt: { $gte: startDate } } },
+      {
+        $match: {
+          status: { $in: ["approved", "rejected"] },
+          reviewedAt: { $gte: startDate },
+        },
+      },
       {
         $group: {
           _id: { $dateTrunc: { date: "$reviewedAt", unit: "month" } },
-          approved: { $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] } },
-          rejected: { $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] } },
+          approved: {
+            $sum: { $cond: [{ $eq: ["$status", "approved"] }, 1, 0] },
+          },
+          rejected: {
+            $sum: { $cond: [{ $eq: ["$status", "rejected"] }, 1, 0] },
+          },
         },
       },
       { $sort: { _id: 1 } },
@@ -190,7 +208,7 @@ export const getSellerApplicationAnalytics = async (months = 12) => {
         acc[s._id] = s.count;
         return acc;
       },
-      {} as Record<string, number>
+      {} as Record<string, number>,
     ),
     monthlyDecisions,
   };

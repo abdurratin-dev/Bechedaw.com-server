@@ -6,24 +6,39 @@ import { Listing } from "./listing.model.js";
  * By default, only approved/active listings are shown for public browsing.
  */
 export const getListingService = async (query?: any) => {
+  // 1. Default Match Conditions
   const match: any = { isDeleted: { $ne: true } };
 
-  // Default: only show publicly visible listings
+  // Status Filter
   if (query?.status) {
     match.status = query.status;
   } else {
     match.status = { $in: ["approved", "active"] };
   }
 
-  // Public filters
-  if (query?.categoryId) match.categoryId = query.categoryId;
-  if (query?.condition) match.condition = query.condition;
+  // Category Filter
+  if (query?.categoryId) {
+    match.categoryId = query.categoryId;
+  }
+
+  // Condition Filter
+  if (query?.condition) {
+    match.condition = query.condition;
+  }
+
+  // Price Range Filter
   if (query?.minPrice || query?.maxPrice) {
     match.price = {};
     if (query.minPrice) match.price.$gte = parseFloat(query.minPrice);
     if (query.maxPrice) match.price.$lte = parseFloat(query.maxPrice);
   }
-  if (query?.location) match.location = { $regex: query.location, $options: "i" };
+
+  // Location Filter (Case-insensitive regex)
+  if (query?.location) {
+    match.location = { $regex: query.location, $options: "i" };
+  }
+
+  // Search Query (Title or Description)
   if (query?.q) {
     match.$or = [
       { title: { $regex: query.q, $options: "i" } },
@@ -31,6 +46,7 @@ export const getListingService = async (query?: any) => {
     ];
   }
 
+  // 2. Sort Order
   const sortOrder: any = {};
   if (query?.sort === "price_asc") sortOrder.price = 1;
   else if (query?.sort === "price_desc") sortOrder.price = -1;
@@ -38,21 +54,85 @@ export const getListingService = async (query?: any) => {
   else if (query?.sort === "popular") sortOrder.views = -1;
   else sortOrder.createdAt = -1;
 
+  // 3. Pagination
   const page = parseInt(query?.page as string, 10) || 1;
   const limit = parseInt(query?.limit as string, 10) || 12;
   const skip = (page - 1) * limit;
 
-  const [listings, total] = await Promise.all([
-    Listing.find(match)
-      .populate("categoryId", "name")
-      .populate("sellerId", "name")
-      .sort(sortOrder)
-      .skip(skip)
-      .limit(limit),
-    Listing.countDocuments(match),
-  ]);
+  // 4. Aggregation Pipeline
+  const pipeline: any[] = [
+    // Stage 1: Filter Data
+    { $match: match },
 
-  return { listings, meta: { page, limit, total, totalPages: Math.ceil(total / limit) } };
+    // Stage 2: Populate Category
+    {
+      $lookup: {
+        from: "categories", 
+        localField: "categoryId",
+        foreignField: "_id",
+        as: "categoryInfo",
+      },
+    },
+
+    // Stage 3: Populate Seller
+    {
+      $lookup: {
+        from: "user", 
+        localField: "sellerId",
+        foreignField: "_id",
+        as: "sellerInfo",
+      },
+    },
+
+    // Stage 4: Unwind Arrays to Objects
+    {
+      $unwind: {
+        path: "$categoryInfo",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
+      $unwind: {
+        path: "$sellerInfo",
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+
+    // Stage 5: Facet for Pagination & Count (Single Query)
+    {
+      $facet: {
+        metadata: [{ $count: "total" }],
+        data: [
+          { $sort: sortOrder },
+          { $skip: skip },
+          { $limit: limit },
+        ],
+      },
+    },
+
+    // Stage 6: Project Final Output
+    {
+      $project: {
+        data: 1,
+        total: { $arrayElemAt: ["$metadata.total", 0] },
+      },
+    },
+  ];
+
+  // 5. Execute Aggregation
+  const result = await Listing.aggregate(pipeline);
+  const { data: listings, total = 0 } = result[0] || { data: [], total: 0 };
+
+  // 6. Return Response
+  return {
+    listings,
+    meta: {
+      page,
+      limit,
+      total,
+      totalPages: Math.ceil(total / limit),
+    },
+  };
 };
 
 /**
