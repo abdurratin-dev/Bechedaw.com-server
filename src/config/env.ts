@@ -8,6 +8,7 @@ interface EnvConfig {
   JWT_SECRET?: string;
   STRIPE_SECRET_KEY: string | undefined;
   STRIPE_PUBLISHABLE_KEY : string | undefined;
+  STRIPE_WEBHOOK_SECRET : string | undefined
 }
 
 const getEnv = (key: string): string => {
@@ -24,6 +25,7 @@ const env: EnvConfig = {
   BETTER_AUTH_URL: getEnv(process.env.BETTER_AUTH_URL as string),
   JWT_SECRET: process.env.JWT_SECRET,
   STRIPE_SECRET_KEY : process.env.STRIPE_SECRET_KEY,
-  STRIPE_PUBLISHABLE_KEY : process.env.STRIPE_PUBLISHABLE_KEY
+  STRIPE_PUBLISHABLE_KEY : process.env.STRIPE_PUBLISHABLE_KEY,
+  STRIPE_WEBHOOK_SECRET : process.env.STRIPE_WEBHOOK_SECRET
 };
 export default env;

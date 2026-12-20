@@ -102,9 +102,4 @@ const transactionSchema = new Schema(
   }
 );
 
-transactionSchema.index({ orderId: 1 });
-transactionSchema.index({ transactionId: 1 });
-transactionSchema.index({ status: 1 });
-transactionSchema.index({ createdAt: -1 });
-
 export const Transaction = mongoose.model("Transaction", transactionSchema);

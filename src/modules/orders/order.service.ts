@@ -186,7 +186,7 @@ export const createOrder = async (
         quantity: 1,
       },
     ],
-    success_url: `${env.BETTER_AUTH_URL}/payments/success?orderId=${createTransaction.transactionId}`,
+    success_url: `${env.BETTER_AUTH_URL}/payments/success?orderId=ord-${createTransaction.transactionId}`,
     cancel_url: `${env.BETTER_AUTH_URL}/payments/cancel`,
     mode: "payment",
     metadata: {
@@ -238,7 +238,6 @@ export const getUserOrders = async (userId: string, params: any) => {
       .lean(),
     Order.countDocuments(match),
   ]);
-
   return {
     orders,
     meta: {
