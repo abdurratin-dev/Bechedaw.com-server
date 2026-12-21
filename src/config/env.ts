@@ -18,6 +18,14 @@ const getEnv = (key: string): string => {
   return key;
 };
 
+export const gemniEnv = ()=>{
+  const value = {
+    gemini_api_key: getEnv(process.env.GEMINI_API_KEY as string),
+    gemini_model : getEnv(process.env.GEMINI_MODEL as string)
+  }
+  return value
+}
+
 const env: EnvConfig = {
   PORT: Number(process.env.PORT) || 5000,
   NODE_ENV: (process.env.NODE_ENV as EnvConfig["NODE_ENV"]) || "development",
