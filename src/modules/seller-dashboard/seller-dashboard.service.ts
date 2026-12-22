@@ -173,7 +173,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
   });
 
   const totalListings =
-    (listingCounts.active || 0) +
+    (listingCounts.approved || 0) +
     (listingCounts.pending || 0) +
     (listingCounts.rejected || 0) +
     (listingCounts.sold || 0);
@@ -184,6 +184,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
     totalRevenue: 0,
     pendingShipments: 0,
   };
+  console.log(orderStats);
 
   // Format monthly data
   const formatMonthlyData = (data: Array<{ _id: Date; count?: number; amount?: number }>) =>
@@ -196,7 +197,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
   return {
     totals: {
       totalListings,
-      activeListings: listingCounts.active || 0,
+      activeListings: listingCounts.approved || 0,
       pendingListings: listingCounts.pending || 0,
       soldListings: listingCounts.sold || 0,
       totalOrdersReceived: orderData.totalOrders || 0,
