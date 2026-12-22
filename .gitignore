@@ -43,3 +43,4 @@ coverage/
 
 # Optional: If you use dotenv-cli or similar tools
 .env.backup
+.vercel
