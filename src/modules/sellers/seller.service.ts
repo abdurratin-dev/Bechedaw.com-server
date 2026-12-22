@@ -32,7 +32,12 @@ export const getAllSellerApplications = async (params: any) => {
 
   return {
     applications,
-    meta: { page: parseInt(page, 10), limit: parseInt(limit, 10), total, totalPages: Math.ceil(total / parseInt(limit, 10)) },
+    meta: {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      total,
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
+    },
   };
 };
 
@@ -40,7 +45,9 @@ export const getAllSellerApplications = async (params: any) => {
  * Get single application detail (EP-SEL-04).
  */
 export const getSellerApplicationById = async (applicationId: string) => {
-  return SellerApplication.findById(applicationId).populate("userId", "name email phone address").lean();
+  return SellerApplication.findById(applicationId)
+    .populate("userId", "name email phone address")
+    .lean();
 };
 
 /**
@@ -48,7 +55,9 @@ export const getSellerApplicationById = async (applicationId: string) => {
  * Scope is forced to userId = caller.
  */
 export const getMySellerApplication = async (userId: string) => {
-  return SellerApplication.findOne({ userId: new mongoose.Types.ObjectId(userId) })
+  return SellerApplication.findOne({
+    userId: new mongoose.Types.ObjectId(userId),
+  })
     .sort({ createdAt: -1 })
     .lean();
 };
@@ -56,15 +65,20 @@ export const getMySellerApplication = async (userId: string) => {
 /**
  * Approve seller application (EP-SEL-05) — T-2 atomic transaction.
  */
-export const approveSellerApplication = async (applicationId: string, adminId: string, note?: string) => {
-
+export const approveSellerApplication = async (
+  applicationId: string,
+  adminId: string,
+  note?: string,
+) => {
   try {
-    const applicationObjectId = new mongoose.Types.ObjectId(applicationId)
-    const application = await SellerApplication.aggregate([{
-      $match : {
-        userId : applicationObjectId
-      }
-    }]);
+    const applicationObjectId = new mongoose.Types.ObjectId(applicationId);
+    const application = await SellerApplication.aggregate([
+      {
+        $match: {
+          userId: applicationObjectId,
+        },
+      },
+    ]);
     console.log(application);
     if (!application) {
       throw new Error("Application not found");
@@ -79,15 +93,16 @@ export const approveSellerApplication = async (applicationId: string, adminId: s
     }
 
     // Update application
-    const query = {_id : application[0]._id}
-    const update = {$set : {
-    status : "approved",
-    reviewedBy : new mongoose.Types.ObjectId(adminId),
-    reviewedAt : new Date(),
-    }}
-    const updateAplication = await SellerApplication.updateOne(query,update)
-    console.log(updateAplication);
-    
+    const query = { _id: application[0]._id };
+    const update = {
+      $set: {
+        status: "approved",
+        reviewedBy: new mongoose.Types.ObjectId(adminId),
+        reviewedAt: new Date(),
+      },
+    };
+    const updateAplication = await SellerApplication.updateOne(query, update);
+
     // Update user role atomically
     user.role = "seller";
     user.sellerStatus = "approved";
@@ -107,21 +122,52 @@ export const approveSellerApplication = async (applicationId: string, adminId: s
 /**
  * Reject seller application (EP-SEL-06).
  */
-export const rejectSellerApplication = async (applicationId: string, adminId: string, reason?: string) => {
-  const application = await SellerApplication.findById(applicationId);
-  if (!application) {
+export const rejectSellerApplication = async (
+  applicationId: string,
+  adminId: string,
+  reason?: string,
+) => {
+  const applicationObjectId = new mongoose.Types.ObjectId(applicationId);
+  const application = await SellerApplication.aggregate([
+    {
+      $match: {
+        userId: applicationObjectId,
+      },
+    },
+  ]);
+  console.log(application);
+  if (!application[0]) {
     throw new Error("Application not found");
   }
-  if (application.status !== "pending") {
+  if (application[0].status !== "pending") {
     throw new Error("Application already decided");
   }
 
-  application.status = "rejected";
-  application.reviewedBy = new mongoose.Types.ObjectId(adminId);
-  application.reviewedAt = new Date();
-  await application.save();
+  const user = await User.findById(application[0].userId);
+  if (!user) {
+    throw new Error("User not found");
+  }
 
-  return { applicationId: application._id, status: application.status };
+  const query = { _id: application[0]._id };
+  const update = {
+    $set: {
+      status: "rejected",
+      reviewedBy: new mongoose.Types.ObjectId(adminId),
+      reviewedAt: new Date(),
+    },
+  };
+  const updateAplication = await SellerApplication.updateOne(query, update);
+
+  user.role = "user";
+  user.sellerStatus = "rejected";
+  await user.save();
+
+  return {
+    applicationId: application[0]._id,
+    status: application[0].status,
+    userId: user._id,
+    role: user.role,
+  };
 };
 
 /**
@@ -143,20 +189,32 @@ export const getAllSellers = async (params: any) => {
   const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
 
   const [sellers, total] = await Promise.all([
-    User.find(match).sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit, 10)),
+    User.find(match)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit, 10)),
     User.countDocuments(match),
   ]);
 
   return {
     sellers,
-    meta: { page: parseInt(page, 10), limit: parseInt(limit, 10), total, totalPages: Math.ceil(total / parseInt(limit, 10)) },
+    meta: {
+      page: parseInt(page, 10),
+      limit: parseInt(limit, 10),
+      total,
+      totalPages: Math.ceil(total / parseInt(limit, 10)),
+    },
   };
 };
 
 /**
  * Get seller detail with listings and sales (EP-ADM-02).
  */
-export const getSellerDetail = async (sellerId: string, page = 1, limit = 20) => {
+export const getSellerDetail = async (
+  sellerId: string,
+  page = 1,
+  limit = 20,
+) => {
   const seller = await User.findById(sellerId);
   if (!seller || seller.role !== "seller") {
     return null;
@@ -164,12 +222,17 @@ export const getSellerDetail = async (sellerId: string, page = 1, limit = 20) =>
 
   const [listings, sales] = await Promise.all([
     Listing.find({ sellerId }).sort({ createdAt: -1 }),
-    Order.find({ sellerId }).populate("buyerId", "name email").sort({ createdAt: -1 }),
+    Order.find({ sellerId })
+      .populate("buyerId", "name email")
+      .sort({ createdAt: -1 }),
   ]);
 
   const salesSummary = {
     orders: sales.length,
-    revenue: sales.reduce((sum, s) => sum + (s.paymentStatus === "paid" ? s.amount : 0), 0),
+    revenue: sales.reduce(
+      (sum, s) => sum + (s.paymentStatus === "paid" ? s.amount : 0),
+      0,
+    ),
   };
 
   return {
@@ -193,7 +256,11 @@ export const getSellerDetail = async (sellerId: string, page = 1, limit = 20) =>
 /**
  * Suspend/reinstate seller (EP-ADM-03).
  */
-export const suspendSeller = async (sellerId: string, action: "suspend" | "reinstate", reason?: string) => {
+export const suspendSeller = async (
+  sellerId: string,
+  action: "suspend" | "reinstate",
+  reason?: string,
+) => {
   const seller = await User.findById(sellerId);
   if (!seller || seller.role !== "seller") {
     throw new Error("Seller not found");

@@ -6,6 +6,7 @@ import { Payment } from "../payments/payment.model.js";
 import { SellerApplication } from "../sellers/sellerApplication.model.js";
 import { Review } from "../reviews/review.model.js";
 import { Category } from "../category/category.model.js";
+import { Transaction } from "../transection/transection.model.js";
 
 /**
  * Get admin overview statistics using aggregation pipelines.
@@ -73,7 +74,7 @@ export const getAdminOverview = async (months = 12) => {
     ]),
 
     // Monthly revenue trends
-    Payment.aggregate([
+    Transaction.aggregate([
       { $match: { status: "paid", createdAt: { $gte: startDate } } },
       {
         $group: {

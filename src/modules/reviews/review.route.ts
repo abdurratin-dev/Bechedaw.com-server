@@ -18,7 +18,7 @@ const reviewsRouter = Router();
 /**
  * GET /api/v1/reviews — List all reviews (public, supports listingId filter) (EP-REV-04).
  */
-reviewsRouter.get("/", getAllReviewsController);
+reviewsRouter.get("/v1/admin",authenticate,authorize(["admin"]), getAllReviewsController);
 
 /**
  * DELETE /api/v1/admin/reviews/:id — Remove review (EP-REV-05).
