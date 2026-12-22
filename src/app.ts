@@ -13,8 +13,7 @@ const app = express();
 app.post(
   "/webhook",
   // Stripe signs the exact bytes it sends, so keep the body as a raw Buffer.
-  express.raw({ type: "application/json" }),
-  async (req, res) => {
+  express.raw({ type: "application/json" }),async(req, res)=> {
     const signature = req.headers["stripe-signature"];
     const rawBody = req.body;
 
@@ -72,7 +71,7 @@ app.post(
     }
 
     // step-4: Acknowledge receipt. Without a response Stripe times out and retries.
-    res.json({ received: true });
+    return res.json({ received: true });
   },
 );
 
