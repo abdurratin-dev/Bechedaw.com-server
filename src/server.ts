@@ -20,7 +20,6 @@ const startServer = async (): Promise<void> => {
     };
     process.on("SIGTERM", () => shutdown("SIGTERM"));
     process.on("SIGINT", () => shutdown("SIGINT"));
-    
   } catch (error) {
     console.error("Application startup failed:", error);
     process.exit(1);
