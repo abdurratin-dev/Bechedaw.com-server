@@ -25,7 +25,6 @@ export const getSellerOverviewController = async (req: Request, res: Response) =
       return;
     }
     const data = await getSellerOverview(sellerId);
-    console.log(data);
     res.status(200).json({ success: true, data });
   } catch (error) {
     res.status(500).json({ success: false, message: "Failed to fetch seller overview", error: (error as Error).message });

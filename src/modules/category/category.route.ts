@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { createCategoryController } from "./category.controller.js";
+import { createCategoryController, getAllCategoriesControllerAdmin } from "./category.controller.js";
 import { authenticate } from "../../middlewares/authenticate.js";
 import { authorize } from "../../middlewares/rbac.js";
 import {
@@ -15,6 +15,7 @@ categoryRouter.get("/", getAllCategoriesController);
 // Admin routes require authentication and admin role
 categoryRouter.use(authenticate, authorize(["admin"]));
 
+categoryRouter.get("/v1/admin", getAllCategoriesControllerAdmin);
 /**
  * POST /api/v1/admin/categories — Create category (EP-CAT-04).
  */

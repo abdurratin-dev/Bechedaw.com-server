@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { Category } from "./category.model.js";
 import { Listing } from "../listing/listing.model.js";
+import { ObjectId } from "mongodb";
 
 /**
  * GET /api/v1/admin/categories — List all categories including inactive (EP-CAT-03).
@@ -19,6 +20,18 @@ export const getAllCategoriesController = async (req: Request, res: Response) =>
   }
 };
 
+export const getAllCategoriesControllerAdmin = async (req: Request, res: Response) => {
+  try {
+    const { includeInactive, q } = req.query;
+    const match: any = {};
+    if (q) match.name = { $regex: q, $options: "i" };
+
+    const categories = await Category.find(match).sort({ createdAt: -1 });
+    res.status(200).json({ success: true, data: categories });
+  } catch (error) {
+    res.status(500).json({ success: false, message: "Failed to fetch categories", error: (error as Error).message });
+  }
+};
 /**
  * POST /api/v1/admin/categories — Create category (EP-CAT-04).
  */
@@ -42,14 +55,17 @@ export const createCategoryController = async (req: Request, res: Response) => {
  */
 export const updateCategoryController = async (req: Request, res: Response) => {
   try {
-    const { name, description, image, isActive } = req.body;
-    const update: any = {};
-    if (name !== undefined) update.name = name;
-    if (description !== undefined) update.description = description;
-    if (image !== undefined) update.image = image;
-    if (isActive !== undefined) update.isActive = isActive;
+    const { isActive } = req.body;
+    const id = req.params.id
+    const quary = {_id : new ObjectId(id)}
+    console.log(req.body);
+    const update = {
+      $set : {
+        isActive,
+      }
+    }
 
-    const category = await Category.findByIdAndUpdate(req.params.id, update, { new: true });
+    const category = await Category.updateOne(quary, update);
     if (!category) {
       res.status(404).json({ success: false, message: "Category not found", code: "NOT_FOUND" });
       return;

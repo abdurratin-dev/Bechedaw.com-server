@@ -84,6 +84,7 @@ export const getOrderById = async (orderId: string) => {
  */
 export const refundOrder = async (orderId: string, reason: string) => {
   const order = await Order.findById(orderId);
+  const quary = { orderId: new ObjectId(orderId) };
   if (!order) {
     throw new Error("Order not found");
   }
@@ -92,7 +93,7 @@ export const refundOrder = async (orderId: string, reason: string) => {
     throw new Error("Order is not paid");
   }
 
-  if (!["confirmed", "shipped", "delivered"].includes(order.status)) {
+  if (!["confirmed","shipped", "delivered"].includes(order.status)) {
     throw new Error("Order is not refundable");
   }
 
@@ -101,10 +102,14 @@ export const refundOrder = async (orderId: string, reason: string) => {
   order.paymentStatus = "refunded";
   await order.save();
 
+  const updateTransection = await Transaction.updateOne(quary, {
+    $set: { status: "refunded" },
+  });
   return {
     orderId: order._id,
     status: order.status,
     paymentStatus: order.paymentStatus,
+    data : updateTransection,
     reason,
   };
 };
@@ -166,12 +171,12 @@ export const createOrder = async (
     return `${prefix}-${timestamp}-${randomPart}`;
   }
   const transaction = new Transaction({
-    orderId : createOrder._id,
-    transactionId : generateTransactionId(),
-    amount : createOrder.amount
-  })
+    orderId: createOrder._id,
+    transactionId: generateTransactionId(),
+    amount: createOrder.amount,
+  });
 
-  const createTransaction =  await transaction.save()
+  const createTransaction = await transaction.save();
 
   const session = await stripe.checkout.sessions.create({
     line_items: [
@@ -202,7 +207,7 @@ export const createOrder = async (
   const respons = {
     order,
     redirectUrl: session.url,
-  }
+  };
   return respons;
 };
 
