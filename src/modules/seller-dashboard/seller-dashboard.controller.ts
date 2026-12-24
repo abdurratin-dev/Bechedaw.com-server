@@ -97,6 +97,7 @@ export const updateSellerListingController = async (req: Request, res: Response)
       res.status(401).json({ success: false, message: "Authentication required", code: "UNAUTHENTICATED" });
       return;
     }
+    // console.log(req.params.id);
     const listing = await updateSellerListing(sellerId, req.params.id as string, req.body);
     res.status(200).json({ success: true, data: listing });
   } catch (error) {
@@ -180,11 +181,11 @@ export const updateOrderStatusController = async (req: Request, res: Response) =
       return;
     }
     const { status } = req.body;
-    if (!status || !["shipped", "delivered"].includes(status)) {
+    if (!status || !["shipped", "refunded"].includes(status)) {
       res.status(400).json({ success: false, message: "Invalid status", code: "VALIDATION_ERROR" });
       return;
     }
-    const order = await updateOrderStatus(sellerId, req.params.id as string, status as "shipped" | "delivered");
+    const order = await updateOrderStatus(sellerId, req.params.id as string, status as "shipped" | "refunded");
     res.status(200).json({ success: true, data: order });
   } catch (error) {
     const msg = (error as Error).message;

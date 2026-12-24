@@ -3,6 +3,7 @@ import { User } from "../auth/auth.model.js";
 import { Listing } from "../listing/listing.model.js";
 import { Order } from "../orders/order.model.js";
 import { SellerOverviewData, ListingQueryParams, SalesQueryParams, SellerProfileUpdateData } from "./seller-dashboard.interface.js";
+import { Transaction } from "../transection/transection.model.js";
 
 const ObjectId = mongoose.Types.ObjectId;
 
@@ -497,12 +498,18 @@ export const getSellerSaleDetail = async (
 export const updateOrderStatus = async (
   sellerId: string,
   orderId: string,
-  newStatus: "shipped" | "delivered"
+  newStatus: "shipped" | "refunded"
 ) => {
   const order = await Order.findOne({
     _id: orderId,
     sellerId: sellerId,
   });
+
+  const transection = await Transaction.findOne({orderId : order?._id})
+
+  if(!transection){
+    throw new Error("Transection not found on this order")
+  }
 
   if (!order) {
     throw new Error("Order not found or not owned by this seller");
@@ -513,8 +520,8 @@ export const updateOrderStatus = async (
     throw new Error("Only confirmed orders can be marked as shipped");
   }
 
-  if (newStatus === "delivered" && order.status !== "shipped") {
-    throw new Error("Only shipped orders can be marked as delivered");
+  if (newStatus === "refunded" && order.status === "shipped") {
+    throw new Error("Your order already shipped not accases refunded");
   }
 
   // Prevent marking unpaid orders as shipped/delivered
@@ -523,9 +530,12 @@ export const updateOrderStatus = async (
   }
 
   order.status = newStatus;
+  order.paymentStatus = newStatus === "shipped" ? "paid" : "refunded" ;
+  transection.status = newStatus === "shipped" ? "paid" : "refunded" ;
   await order.save();
+  await transection.save()
 
-  return order;
+  return {order,transection};
 };
 
 /**
