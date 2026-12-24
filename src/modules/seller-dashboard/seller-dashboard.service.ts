@@ -12,7 +12,7 @@ const ObjectId = mongoose.Types.ObjectId;
  * Covers SD-002, ANL-001, ANL-008, ANL-009.
  */
 export const getSellerOverview = async (sellerId: string): Promise<SellerOverviewData> => {
-
+  const obsellerId = new ObjectId(sellerId)
   // Run all aggregation pipelines in parallel
   const [
     listingStats,
@@ -36,7 +36,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
 
     // 2. Order stats for this seller
     Order.aggregate([
-      { $match: { sellerId} },
+      { $match: { sellerId : obsellerId } }, 
       {
         $group: {
           _id: null,
@@ -52,7 +52,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
                 {
                   $and: [
                     { $eq: ["$status", "confirmed"] },
-                    { $ne: ["$paymentStatus", "paid"] },
+                    { $eq: ["$paymentStatus", "paid"] },
                   ],
                 },
                 1,
@@ -66,12 +66,12 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
 
     // 3. Recent orders for this seller
     Order.aggregate([
-      { $match: { sellerId } },
+      { $match: { sellerId : obsellerId } },
       { $sort: { createdAt: -1 } },
       { $limit: 10 },
       {
         $lookup: {
-          from: "users",
+          from: "user",
           localField: "buyerId",
           foreignField: "_id",
           as: "buyer",
@@ -126,7 +126,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
 
     // 5. Monthly order trends (last 6 months)
     Order.aggregate([
-      { $match: { sellerId } },
+      { $match: { sellerId : obsellerId } },
       {
         $group: {
           _id: { $dateTrunc: { date: "$createdAt", unit: "month" } },
@@ -140,7 +140,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
     Order.aggregate([
       {
         $match: {
-          sellerId,
+          sellerId : obsellerId,
           paymentStatus: "paid",
         },
       },
@@ -166,6 +166,7 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
     ]),
   ]);
 
+  // console.log(monthlyRevenue);
   // Compute totals from listing stats
   const listingCounts: Record<string, number> = {};
   listingStats.forEach((s) => {
@@ -184,7 +185,6 @@ export const getSellerOverview = async (sellerId: string): Promise<SellerOvervie
     totalRevenue: 0,
     pendingShipments: 0,
   };
-  console.log(orderStats);
 
   // Format monthly data
   const formatMonthlyData = (data: Array<{ _id: Date; count?: number; amount?: number }>) =>
