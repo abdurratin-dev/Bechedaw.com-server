@@ -12,6 +12,7 @@ import sellerDashboardRouter from "../modules/seller-dashboard/seller-dashboard.
 import buyerDashboardRouter from "../modules/buyer-dashboard/buyer-dashboard.route.js";
 import transactionRouter from "../modules/transection/transection.route.js";
 import chatRouter from "../modules/chat/chat.route.js";
+import wishlistRouter from "../modules/wishlist/wishlist.route.js";
 
 const router = Router();
 
@@ -28,6 +29,7 @@ const moduleRoutes = [
   { path: "/analytics", route: analyticsRouter },
   { path: "/transactions", route: transactionRouter },
   { path: "/chat", route: chatRouter },
+  { path: "/wishlist", route: wishlistRouter },
 ];
 
 moduleRoutes.forEach((route) => {

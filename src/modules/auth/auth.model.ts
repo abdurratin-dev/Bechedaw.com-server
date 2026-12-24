@@ -51,6 +51,17 @@ const userSchema = new Schema(
       trim: true,
       maxlength: [1000, "Business description cannot exceed 1000 characters"],
     },
+    /**
+     * Buyer favorites (BUY-021, WF-17). Array of Listing ids with
+     * set semantics — added via `$addToSet`, removed via `$pull`.
+     * May be absent on documents created by Better Auth (raw adapter
+     * writes) — readers must treat missing as `[]`.
+     */
+    wishlist: {
+      type: [Schema.Types.ObjectId],
+      ref: "Listing",
+      default: undefined,
+    },
   },
   {
     timestamps: true,

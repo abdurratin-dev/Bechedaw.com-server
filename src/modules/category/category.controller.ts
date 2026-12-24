@@ -56,7 +56,12 @@ export const createCategoryController = async (req: Request, res: Response) => {
 export const updateCategoryController = async (req: Request, res: Response) => {
   try {
     const { isActive } = req.body;
-    const id = req.params.id
+    const { id } = req.params;
+    // Express 5 types params as `string | string[]` — narrow before use.
+    if (typeof id !== "string") {
+      res.status(400).json({ success: false, message: "Invalid category id", code: "VALIDATION_ERROR" });
+      return;
+    }
     const quary = {_id : new ObjectId(id)}
     console.log(req.body);
     const update = {
