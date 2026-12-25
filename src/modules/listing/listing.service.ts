@@ -1,5 +1,6 @@
 import { Request } from "express";
 import { Listing } from "./listing.model.js";
+import { ObjectId } from "mongodb";
 
 /**
  * Get listings with optional query params for public browse or admin view.
@@ -67,7 +68,7 @@ export const getListingService = async (query?: any) => {
     // Stage 2: Populate Category
     {
       $lookup: {
-        from: "categories", 
+        from: "categories",
         localField: "categoryId",
         foreignField: "_id",
         as: "categoryInfo",
@@ -77,7 +78,7 @@ export const getListingService = async (query?: any) => {
     // Stage 3: Populate Seller
     {
       $lookup: {
-        from: "user", 
+        from: "user",
         localField: "sellerId",
         foreignField: "_id",
         as: "sellerInfo",
@@ -102,11 +103,7 @@ export const getListingService = async (query?: any) => {
     {
       $facet: {
         metadata: [{ $count: "total" }],
-        data: [
-          { $sort: sortOrder },
-          { $skip: skip },
-          { $limit: limit },
-        ],
+        data: [{ $sort: sortOrder }, { $skip: skip }, { $limit: limit }],
       },
     },
 
@@ -139,18 +136,49 @@ export const getListingService = async (query?: any) => {
  * Get a single listing by ID for public detail view.
  */
 export const getListingByIdService = async (listingId: string) => {
-  const listing = await Listing.findById(listingId);
+  const obListingId = new ObjectId(listingId);
+  const listing = await Listing.aggregate([
+    { $match: { _id: obListingId } },
+    {
+      $addFields: {
+        sellerObjectId: {
+          $toObjectId: "$sellerId",
+        },
+      },
+    },
+    {
+      $lookup: {
+        from: "reviews",
+        localField: "sellerObjectId",
+        foreignField: "sellerId",
+        as: "reviews",
+      },
+    },
+    {
+      $lookup: {
+        from: "user",
+        localField: "sellerObjectId",
+        foreignField: "_id",
+        as: "seller",
+      },
+    },
+    {
+      $unwind : "$seller"
+    }
+  ]);
 
-  if (!listing) {
+  console.log(listing);
+
+  if (!listing[0]) {
     throw new Error("Listing not found");
   }
 
   // Only allow viewing approved/active listings publicly
-  if (!["approved", "active"].includes(listing.status)) {
+  if (!["approved", "active"].includes(listing[0].status)) {
     throw new Error("Listing not available");
   }
 
-  return listing;
+  return listing[0];
 };
 
 /**
