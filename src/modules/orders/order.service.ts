@@ -229,6 +229,10 @@ export const getUserOrders = async (userId: string, params: any) => {
 
   if (status) match.status = status;
   if (paymentStatus) match.paymentStatus = paymentStatus;
+  if (search) {
+  const mainSearch = search.includes("-") ? search.split("-")[1] : search
+  match._id = new ObjectId(mainSearch)
+  }
 
   const sortOrder: any = {};
   if (sort === "createdAt_desc") sortOrder.createdAt = -1;
