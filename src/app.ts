@@ -11,7 +11,7 @@ import { Transaction } from "./modules/transection/transection.model.js";
 const app = express();
 
 app.post(
-  "/webhook",
+  "/api/webhooks/stripe",
   // Stripe signs the exact bytes it sends, so keep the body as a raw Buffer.
   express.raw({ type: "application/json" }),async(req, res)=> {
     const signature = req.headers["stripe-signature"];
