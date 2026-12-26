@@ -186,7 +186,7 @@ export const promoteToSeller = async (userId: string, businessName?: string, bus
   if (!user) {
     throw new Error("User not found");
   }
-  if (user.role === "seller") {
+  if (user.role === "seller" && user.sellerStatus === "approved") {
     throw new Error("User is already a seller");
   }
   if (user.isBanned) {

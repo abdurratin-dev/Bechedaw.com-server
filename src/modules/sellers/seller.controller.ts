@@ -52,7 +52,7 @@ export const getMySellerApplicationController = async (req: Request, res: Respon
     }
     const application = await getMySellerApplication(userId);
     if (!application) {
-      res.status(200).json({ success: true, data: null });
+      res.status(200).json({ success: false, data: null });
       return;
     }
     res.status(200).json({ success: true, data: application });
